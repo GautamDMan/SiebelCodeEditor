@@ -1,39 +1,3 @@
-<!doctype html>
-<meta charset="utf-8">
-<title>Sign in</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
- :root{color-scheme:light dark}
- body{font:14px system-ui,sans-serif;max-width:360px;margin:40px auto;padding:0 16px}
- form{display:grid;gap:8px;margin-bottom:24px}
- input,select,button{font:inherit;padding:7px}
- h1{font-size:20px;border-bottom:4px solid #c47f00;padding-bottom:8px}
-</style>
-<h1>Siebel script editor</h1>
-<p id="status" role="status"></p>
-<form id="login">
- <input id="gerritUser" placeholder="Gerrit username" autocomplete="username" required>
- <input id="gerritPass" type="password" placeholder="Gerrit HTTP password or token" autocomplete="current-password" required>
- <button>Sign in</button>
-</form>
-<div id="app" hidden>
- <form id="connect">
-  <select id="server" required aria-label="Siebel server"></select>
-  <input id="user" placeholder="Siebel user" required>
-  <input id="password" type="password" placeholder="Siebel password" required>
-  <button>Connect</button>
- </form>
- <form id="add" hidden>
-  <strong>Manage servers</strong>
-  <input id="name" placeholder="Name, e.g. DEV" required>
-  <input id="url" placeholder="https://host:port/siebel/v1.0" required>
-  <input id="webtools" placeholder="Web Tools URL (optional)">
-  <button>Save server</button>
-  <button type="button" id="remove">Remove selected server</button>
- </form>
- <button id="logout">Sign out</button>
-</div>
-<script>
 const $ = id => document.getElementById(id);
 const say = t => $("status").textContent = t;
 async function api(url, method = "GET", body) {
@@ -80,4 +44,3 @@ $("logout").onclick = run(async () => {
   location.reload();
 });
 load().catch(() => {});
-</script>

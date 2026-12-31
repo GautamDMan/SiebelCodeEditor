@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sign in</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/css/login.css">
+<h1>Siebel script editor</h1>
+<p id="status" role="status"></p>
+<form id="login">
+ <input id="gerritUser" placeholder="Gerrit username" autocomplete="username" required>
+ <input id="gerritPass" type="password" placeholder="Gerrit HTTP password or token" autocomplete="current-password" required>
+ <button>Sign in</button>
+</form>
+<div id="app" hidden>
+ <form id="connect">
+  <select id="server" required aria-label="Siebel server"></select>
+  <input id="user" placeholder="Siebel user" required>
+  <input id="password" type="password" placeholder="Siebel password" required>
+  <button>Connect</button>
+ </form>
+ <form id="add" hidden>
+  <strong>Manage servers</strong>
+  <input id="name" placeholder="Name, e.g. DEV" required>
+  <input id="url" placeholder="https://host:port/siebel/v1.0" required>
+  <input id="webtools" placeholder="Web Tools URL (optional)">
+  <button>Save server</button>
+  <button type="button" id="remove">Remove selected server</button>
+ </form>
+ <button id="logout">Sign out</button>
+</div>
+<script src="/static/js/login.js"></script>

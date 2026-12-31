@@ -1,33 +1,3 @@
-<!doctype html>
-<meta charset="utf-8">
-<title>Siebel script editor</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
- :root{color-scheme:light dark;--line:#8886}
- html,body{height:100%;margin:0}
- body{display:grid;grid-template-rows:auto 1fr auto;font:14px system-ui,sans-serif}
- header{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border-bottom:4px solid #c47f00}
- main{display:grid;grid-template-columns:260px 1fr;min-height:0}
- nav{overflow:auto;border-right:1px solid var(--line);padding:8px}
- nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px;cursor:pointer}
- .method{padding-left:20px}
- #editor{min-width:0}
- footer{padding:6px 8px;border-top:1px solid var(--line)}
-</style>
-<header>
- <a id="server" href="/login">Server</a>
- <input id="ws" placeholder="Workspace, e.g. dev_user_task" size="28" aria-label="Workspace">
- <select id="kind" aria-label="Object type"></select>
- <input id="search" placeholder="Name starts with" aria-label="Object name">
- <button id="find">Find</button>
- <button id="review">Review changes</button>
- <button id="push">Push to Siebel</button>
- <a id="tools" target="_blank" rel="noopener" hidden>Deliver in Web Tools</a>
-</header>
-<main><nav id="list">Enter a workspace, then find an object.</nav><div id="editor"></div></main>
-<footer id="status" role="status">Ready</footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
-<script>
 const $ = id => document.getElementById(id);
 const say = t => $("status").textContent = t;
 let editor, diff, current, server;
@@ -120,4 +90,3 @@ require(["vs/editor/editor.main"], async () => {
   cfg.types.forEach(t => $("kind").add(new Option(t)));
   if (cfg.workspace.url) { $("tools").href = cfg.workspace.url; $("tools").hidden = false; }
 });
-</script>

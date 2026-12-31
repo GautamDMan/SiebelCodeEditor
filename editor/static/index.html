@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Siebel script editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/css/editor.css">
+<header>
+ <a id="server" href="/login">Server</a>
+ <input id="ws" placeholder="Workspace, e.g. dev_user_task" size="28" aria-label="Workspace">
+ <select id="kind" aria-label="Object type"></select>
+ <input id="search" placeholder="Name starts with" aria-label="Object name">
+ <button id="find">Find</button>
+ <button id="review">Review changes</button>
+ <button id="push">Push to Siebel</button>
+ <a id="tools" target="_blank" rel="noopener" hidden>Deliver in Web Tools</a>
+</header>
+<main><nav id="list">Enter a workspace, then find an object.</nav><div id="editor"></div></main>
+<footer id="status" role="status">Ready</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
+<script src="/static/js/editor.js"></script>

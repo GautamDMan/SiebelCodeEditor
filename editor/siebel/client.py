@@ -1,18 +1,17 @@
-import os
-import ssl
 from urllib.parse import quote
 
 import httpx
+
+from ..config import tls
 
 TYPES = ["Business Service", "Business Component", "Applet", "Application"]
 
 
 class Siebel:
     def __init__(self, url, user, password):
-        ca = os.getenv("SIEBEL_CA_BUNDLE")
         self.http = httpx.Client(
             auth=(user, password),
-            verify=ssl.create_default_context(cafile=ca) if ca else True,
+            verify=tls("SIEBEL_CA_BUNDLE"),
             timeout=60,
         )
         self.base = url.rstrip("/")

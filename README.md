@@ -36,7 +36,7 @@ Do not commit `.env`.
 
 ## Run
 
-    uvicorn app:app --host 127.0.0.1 --port 8000
+    uvicorn editor.main:app --host 127.0.0.1 --port 8000
 
 Open http://localhost:8000.
 
@@ -52,14 +52,15 @@ Open http://localhost:8000.
 
 ## Project layout
 
-| File | Purpose |
+| Path | Purpose |
 |---|---|
-| `app.py` | Web routes, sign-in and sessions |
-| `siebel.py` | Siebel REST calls |
-| `workspace.py` | Workspace lifecycle (manual on 23.12) |
-| `static/login.html` | Sign-in and server selection |
-| `static/index.html` | Editor |
-| `servers.json` | Saved servers, created by the app |
+| `editor/main.py` | App setup and pages |
+| `editor/config.py` | Settings |
+| `editor/routes/` | Web API, one file per area |
+| `editor/auth/` | Gerrit sign-in and sessions |
+| `editor/siebel/` | REST client, script rules, workspaces |
+| `editor/servers.py` | Server storage |
+| `editor/static/` | HTML, CSS and JavaScript |
 
 ## Limitations
 
@@ -67,7 +68,7 @@ Open http://localhost:8000.
 - Object search returns the first 100 matches, and one object lists up to 100 methods.
 - Pushes to `MAIN` are blocked.
 - Sessions are held in memory and last up to 8 hours. A restart signs everyone out.
-- Local use only as configured. Shared hosting needs HTTPS, secure cookies, your hostname in the allowed hosts in `app.py` and sign-in rate limiting.
+- Local use only as configured. Shared hosting needs HTTPS, secure cookies, your hostname in the allowed hosts in `editor/main.py` and sign-in rate limiting.
 
 ## Troubleshooting
 
@@ -81,4 +82,4 @@ Open http://localhost:8000.
 
 ## Upgrading to 26.x
 
-Add an Open Integration provider in `workspace.py` for create, checkpoint and deliver, then add the matching routes and buttons. Retest browsing and pushing after the upgrade.
+Add an Open Integration provider in `editor/siebel/workspace.py` for create, checkpoint and deliver, then add the matching routes and buttons. Retest browsing and pushing after the upgrade.
