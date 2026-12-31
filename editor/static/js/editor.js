@@ -1,6 +1,45 @@
 const $ = id => document.getElementById(id);
 const say = t => $("status").textContent = t;
 let editor, diff, current, server;
+let loaded = {}, loadedKey = "", report = {}, timer;
+
+// Check every method of the open object, including unpushed edits.
+async function analyze() {
+  if (!loadedKey) return;
+  const key = loadedKey, scripts = {...loaded};
+  if (current && key === current.key) scripts[current.method] = editor.getValue();
+  const result = await api("/api/analyze", {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify({scripts})});
+  if (key !== loadedKey) return;
+  report = result;
+  showIssues();
+}
+function showIssues() {
+  document.querySelectorAll(".method").forEach(b => {
+    const n = (report[b.dataset.method] || []).length;
+    b.textContent = b.dataset.method + (n ? " (" + n + ")" : " ✓");
+  });
+  const open = current && current.key === loadedKey;
+  const issues = open ? report[current.method] || [] : [];
+  if (editor.getModel()) monaco.editor.setModelMarkers(editor.getModel(), "escript", issues.map(i => {
+    const line = Math.min(Math.max(i.line, 1), editor.getModel().getLineCount());
+    return {startLineNumber: line, endLineNumber: line, startColumn: 1,
+      endColumn: editor.getModel().getLineMaxColumn(line), message: i.rule + ": " + i.tip,
+      severity: monaco.MarkerSeverity[{HIGH: "Error", MEDIUM: "Warning", LOW: "Info"}[i.sev]]};
+  }));
+  const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
+  $("issues").replaceChildren(...issues.map(i => {
+    const d = document.createElement("details");
+    d.className = i.sev;
+    const s = el("summary", i.sev + " · line " + i.line + " · " + i.rule);
+    s.onclick = () => editor.revealLineInCenter(i.line);
+    d.append(s, el("p", i.tip));
+    if (i.why) d.append(el("p", "Why: " + i.why));
+    if (i.fix) d.append(el("p", "Fix: " + i.fix));
+    return d;
+  }));
+  if (!issues.length) $("issues").textContent = open ? "No issues found by the checks." : "Open a method to see suggestions.";
+}
 
 async function api(url, options) {
   const r = await fetch(url, options), body = await r.json().catch(() => ({}));
@@ -37,16 +76,26 @@ async function find() {
 async function open(box, ws, kind, name) {
   say("Pulling " + name + "…");
   const scripts = await api("/api/scripts?" + new URLSearchParams({ws, kind, name}));
-  box.querySelectorAll(".method").forEach(e => e.remove());
-  for (const [method, code] of Object.entries(scripts))
-    box.append(button(method, "method", () => {
-      if (!discard()) return;
-      closeDiff();
-      editor.setValue(code);
-      current = {server, ws, kind, name, method, original: editor.getValue()};
-      say(ws + ": " + name + " / " + method);
-    }));
+  document.querySelectorAll(".method").forEach(e => e.remove());
+  loaded = scripts; loadedKey = JSON.stringify([ws, kind, name]); report = {};
+  const key = loadedKey;
+  for (const method of Object.keys(scripts))
+  {
+      const item = button(method, "method", () => {
+        if (!discard()) return;
+        closeDiff();
+        current = null;
+        editor.setValue(loaded[method]);
+        current = {server, ws, kind, name, method, key, original: editor.getValue()};
+        showIssues();
+        analyze();
+        say(ws + ": " + name + " / " + method);
+      });
+      item.dataset.method = method;
+      box.append(item);
+    }
   say(Object.keys(scripts).length + " methods in " + name);
+  await analyze();
 }
 $("find").onclick = find;
 $("search").onkeydown = e => { if (e.key === "Enter") find(); };
@@ -70,6 +119,7 @@ $("push").onclick = async () => {
   await api("/api/script", {method: "PUT", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({...current, script})});
   current.original = script;
+  loaded[current.method] = script;
   closeDiff();
   say("Pushed. Reopen the object to refresh the method list.");
   $("list").querySelectorAll(".method").forEach(e => e.remove());
@@ -84,6 +134,7 @@ require(["vs/editor/editor.main"], async () => {
   $("editor").append(host);
   editor = monaco.editor.create(host, {language: "javascript", automaticLayout: true,
     theme: matchMedia("(prefers-color-scheme: dark)").matches ? "vs-dark" : "vs"});
+  editor.onDidChangeModelContent(() => { clearTimeout(timer); timer = setTimeout(analyze, 600); });
   const cfg = await api("/api/config");
   server = cfg.server;
   $("server").textContent = server + " (switch)";

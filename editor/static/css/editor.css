@@ -2,9 +2,14 @@
  html,body{height:100%;margin:0}
  body{display:grid;grid-template-rows:auto 1fr auto;font:14px system-ui,sans-serif}
  header{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border-bottom:4px solid #c47f00}
- main{display:grid;grid-template-columns:260px 1fr;min-height:0}
+ main{display:grid;grid-template-columns:260px 1fr 320px;min-height:0}
  nav{overflow:auto;border-right:1px solid var(--line);padding:8px}
  nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px;cursor:pointer}
  .method{padding-left:20px}
  #editor{min-width:0}
  footer{padding:6px 8px;border-top:1px solid var(--line)}
+ #issues{overflow:auto;border-left:1px solid var(--line);padding:8px}
+ #issues details{border-left:4px solid #0284c7;padding:4px 6px;margin-bottom:8px}
+ #issues details.HIGH{border-color:#dc2626}
+ #issues details.MEDIUM{border-color:#ea580c}
+ #issues summary{cursor:pointer}

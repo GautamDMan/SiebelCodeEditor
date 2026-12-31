@@ -15,6 +15,17 @@ from editor.main import app
 from editor.routes import servers as server_routes
 
 
+BAD = """function SubmitOrder (Inputs, Outputs)
+{
+\tvar oBO = TheApplication().GetBusObject("Account");
+\tvar oBC = oBO.GetBusComp("Account");
+\toBC.ExecuteQuery();
+\tsName = oBC.GetFieldValue("Name");
+\tvar url = "http://dev-host/api";
+}
+"""
+
+
 def fake_login(username, password):
     if (username, password) != ("demo", "demo"):
         raise HTTPException(401, "Demo mode: use demo / demo")
@@ -37,6 +48,8 @@ SCRIPTS = {
         ("Application", "Demo Application", ["Application_Start"]),
     ]
 }
+
+SCRIPTS["Business Service", "Demo Order Service"]["SubmitOrder"] = BAD
 
 
 class FakeSiebel:
