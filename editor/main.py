@@ -5,11 +5,11 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import STATIC
-from .routes import analysis, auth, repository, servers
+from .routes import ai, analysis, auth, repository, servers
 
 app = FastAPI()
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
-for module in (auth, servers, repository, analysis):
+for module in (auth, servers, repository, analysis, ai):
     app.include_router(module.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 

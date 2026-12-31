@@ -4,6 +4,46 @@ A web editor for Siebel server scripts, built for Siebel CRM 23.12. The backend 
 
 > Status: starter code, not yet tested against a Siebel server. Use a development environment.
 
+## Quick start (demo mode, with uv)
+
+No Gerrit or Siebel server is needed. Data is fake and kept in memory.
+
+    uv venv --python 3.12
+    uv pip install -r requirements.txt
+    uv run python demo.py
+
+Open http://localhost:8000/login and sign in with `demo` / `demo`. Select **Demo Server**, use `demo` / `demo` again, type any workspace name, then open **Demo Order Service** > **SubmitOrder**. Demo mode accepts a known password, so keep it on your own machine.
+
+To run against your own servers, follow Install, Configure and Run below. With uv, the run command is:
+
+    uv run uvicorn editor.main:app --host 127.0.0.1 --port 8000
+
+## eScript checks
+
+Opening an object checks all its methods. Each method shows an issue count or a tick. Open a method to see underlined lines and suggestions, which refresh as you type.
+
+The rules come from [EscriptSifAnalyser](https://github.com/GautamDMan/EscriptSifAnalyser) (MIT, in `sifa/`). They are pattern-based and do not replace compiling in Siebel.
+
+## Local AI with Foundry Local (optional)
+
+Install Foundry Local using Microsoft's documentation, then:
+
+    foundry model ls
+    foundry model download <model>
+    foundry model load <model>
+    foundry server start --port 5273
+
+Add to `.env`, then restart the editor:
+
+    FOUNDRY_URL=http://127.0.0.1:5273
+    FOUNDRY_MODEL=<full model ID>
+
+- **AI review** lists bugs and risks in the side panel.
+- **AI fix** shows the proposed code next to yours.
+- **Apply AI fix** puts the whole proposal in the editor. Nothing reaches Siebel until you click **Push to Siebel**.
+
+Only a model server on this machine is accepted. Check every answer, because models can be wrong.
+
 ## Requirements
 
 - Python 3.10 or later
@@ -29,6 +69,8 @@ Edit `.env`:
 | `ALLOWED_GIT_USERS` | Comma-separated usernames who can sign in |
 | `ADMIN_GIT_USERS` | Users who can add or remove servers. List them in `ALLOWED_GIT_USERS` too |
 | `SIEBEL_CA_BUNDLE` | Optional CA certificate file for a private CA |
+| `FOUNDRY_URL` | Optional local model server address |
+| `FOUNDRY_MODEL` | Optional model ID for AI review and fix |
 
 Sign in with your Gerrit username and the HTTP password or token from your Gerrit settings.
 
@@ -56,6 +98,7 @@ Open http://localhost:8000.
 |---|---|
 | `editor/main.py` | App setup and pages |
 | `editor/config.py` | Settings |
+| `sifa/` | eScript analysis rules |
 | `editor/routes/` | Web API, one file per area |
 | `editor/auth/` | Gerrit sign-in and sessions |
 | `editor/siebel/` | REST client, script rules, workspaces |
@@ -79,6 +122,8 @@ Open http://localhost:8000.
 | Siebel returned 401 or 403 | Siebel login and REST access |
 | Siebel returned 404 | REST URL and workspace name |
 | Cannot reach Siebel | Network, port and certificate |
+| Set FOUNDRY_MODEL | Add the model ID to `.env` and restart |
+| Foundry Local request failed | Server running, port matches `FOUNDRY_URL`, model loaded |
 
 ## Upgrading to 26.x
 

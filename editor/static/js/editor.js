@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const say = t => $("status").textContent = t;
-let editor, diff, current, server;
+let editor, diff, current, server, proposal;
 let loaded = {}, loadedKey = "", report = {}, timer;
 
 // Check every method of the open object, including unpushed edits.
@@ -56,6 +56,8 @@ function button(text, cls, fn) {
   return b;
 }
 function closeDiff() {
+  proposal = null;
+  $("apply").hidden = true;
   if (!diff) return;
   const models = diff.getModel();
   diff.dispose(); models.original.dispose(); models.modified.dispose(); diff = null;
@@ -99,18 +101,57 @@ async function open(box, ws, kind, name) {
 }
 $("find").onclick = find;
 $("search").onkeydown = e => { if (e.key === "Enter") find(); };
-$("review").onclick = () => {
-  if (diff) return closeDiff();
-  if (!current) return say("Open a method first");
+function showDiff(before, after) {
   $("editor").firstElementChild.style.display = "none";
   const holder = document.createElement("div");
   holder.style.height = "100%";
   $("editor").append(holder);
   diff = monaco.editor.createDiffEditor(holder, {automaticLayout: true, readOnly: true});
-  diff.setModel({original: monaco.editor.createModel(current.original, "javascript"),
-                 modified: monaco.editor.createModel(editor.getValue(), "javascript")});
+  diff.setModel({original: monaco.editor.createModel(before, "javascript"),
+                 modified: monaco.editor.createModel(after, "javascript")});
   diff.onDidDispose(() => holder.remove());
   $("review").textContent = "Back to editing";
+}
+$("review").onclick = () => {
+  if (diff) return closeDiff();
+  if (!current) return say("Open a method first");
+  showDiff(current.original, editor.getValue());
+};
+async function askAI(mode) {
+  if (!current) return say("Open a method first");
+  closeDiff();
+  const target = current, script = editor.getValue();
+  const findings = (current.key === loadedKey ? report[current.method] || [] : [])
+    .map(i => "line " + i.line + ": " + i.rule);
+  say("Asking the local model…");
+  $("aireview").disabled = $("aifix").disabled = true;
+  try {
+    const {text} = await api("/api/ai", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({mode, script, findings})});
+    if (current !== target || editor.getValue() !== script) return say("The script changed, so the AI answer was discarded.");
+    if (mode === "review") {
+      const pre = document.createElement("pre");
+      pre.style.whiteSpace = "pre-wrap";
+      pre.textContent = text;
+      $("issues").replaceChildren(pre);
+      return say("AI review ready. Check it before acting on it.");
+    }
+    closeDiff();
+    showDiff(script, text);
+    proposal = text;
+    $("apply").hidden = false;
+    say("Compare the proposed fix, then Apply AI fix or Back to editing.");
+  } finally {
+    $("aireview").disabled = $("aifix").disabled = false;
+  }
+}
+$("aireview").onclick = () => askAI("review");
+$("aifix").onclick = () => askAI("fix");
+$("apply").onclick = () => {
+  const code = proposal;
+  closeDiff();
+  editor.setValue(code);
+  say("Applied to the editor. Nothing is pushed yet.");
 };
 $("push").onclick = async () => {
   if (!dirty()) return say("Nothing to push");
