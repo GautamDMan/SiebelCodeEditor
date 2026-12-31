@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sign in</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ :root{color-scheme:light dark}
+ body{font:14px system-ui,sans-serif;max-width:360px;margin:40px auto;padding:0 16px}
+ form{display:grid;gap:8px;margin-bottom:24px}
+ input,select,button{font:inherit;padding:7px}
+ h1{font-size:20px;border-bottom:4px solid #c47f00;padding-bottom:8px}
+</style>
+<h1>Siebel script editor</h1>
+<p id="status" role="status"></p>
+<form id="login">
+ <label for="token">Git personal access token</label>
+ <input id="token" type="password" required>
+ <button>Sign in</button>
+</form>
+<div id="app" hidden>
+ <form id="connect">
+  <select id="server" required aria-label="Siebel server"></select>
+  <input id="user" placeholder="Siebel user" required>
+  <input id="password" type="password" placeholder="Siebel password" required>
+  <button>Connect</button>
+ </form>
+ <form id="add" hidden>
+  <strong>Manage servers</strong>
+  <input id="name" placeholder="Name, e.g. DEV" required>
+  <input id="url" placeholder="https://host:port/siebel/v1.0" required>
+  <input id="webtools" placeholder="Web Tools URL (optional)">
+  <button>Save server</button>
+  <button type="button" id="remove">Remove selected server</button>
+ </form>
+ <button id="logout">Sign out</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $("status").textContent = t;
+async function api(url, method = "GET", body) {
+  const r = await fetch(url, {method, headers: {"Content-Type": "application/json"}, body: body && JSON.stringify(body)});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : r.statusText);
+  return data;
+}
+async function load() {
+  const d = await api("/api/servers");
+  $("login").hidden = true;
+  $("app").hidden = false;
+  $("add").hidden = !d.admin;
+  $("server").replaceChildren(...d.servers.map(n => new Option(n)));
+  say("Signed in as " + d.user);
+}
+const run = fn => async e => {
+  e.preventDefault();
+  try { await fn(); } catch (err) { say(err.message); }
+};
+$("login").onsubmit = run(async () => {
+  await api("/api/login", "POST", {token: $("token").value});
+  $("token").value = "";
+  await load();
+});
+$("connect").onsubmit = run(async () => {
+  say("Connecting…");
+  await api("/api/connect", "POST", {server: $("server").value, user: $("user").value, password: $("password").value});
+  location.href = "/";
+});
+$("add").onsubmit = run(async () => {
+  await api("/api/servers", "POST", {name: $("name").value, url: $("url").value, webtools: $("webtools").value});
+  $("add").reset();
+  await load();
+});
+$("remove").onclick = run(async () => {
+  const n = $("server").value;
+  if (!n || !confirm("Remove " + n + "?")) return;
+  await api("/api/servers/" + encodeURIComponent(n), "DELETE");
+  await load();
+});
+$("logout").onclick = run(async () => {
+  await api("/api/logout", "POST");
+  location.reload();
+});
+load().catch(() => {});
+</script>

@@ -8,7 +8,8 @@
 
 Open http://localhost:8000.
 
-- Single user, local only. It uses the credentials in .env and has no login of its own.
+- Sign in with a Git token, then pick a server and enter your Siebel login. Passwords stay in memory only.
+- Local use only as configured. Put it behind HTTPS before sharing it.
 - Edits existing server script methods. It does not create or delete methods, or edit web templates.
 - Create, checkpoint and deliver workspaces in Web Tools.
 - Not yet tested against a Siebel server. Try it in a development environment with a throwaway workspace.

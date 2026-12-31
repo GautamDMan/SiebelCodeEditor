@@ -1,5 +1,4 @@
 """Workspace lifecycle. Add an Open Integration provider here after upgrading."""
-import os
 from abc import ABC, abstractmethod
 
 
@@ -11,5 +10,8 @@ class WorkspaceProvider(ABC):
 class ManualProvider(WorkspaceProvider):
     """23.12: create, checkpoint and deliver in Web Tools."""
 
+    def __init__(self, url=""):
+        self.url = url
+
     def info(self):
-        return {"mode": "manual", "url": os.getenv("SIEBEL_WEBTOOLS_URL", "")}
+        return {"mode": "manual", "url": self.url}

@@ -8,14 +8,14 @@ TYPES = ["Business Service", "Business Component", "Applet", "Application"]
 
 
 class Siebel:
-    def __init__(self):
+    def __init__(self, url, user, password):
         ca = os.getenv("SIEBEL_CA_BUNDLE")
         self.http = httpx.Client(
-            auth=(os.environ["SIEBEL_USER"], os.environ["SIEBEL_PASSWORD"]),
+            auth=(user, password),
             verify=ssl.create_default_context(cafile=ca) if ca else True,
             timeout=60,
         )
-        self.base = os.environ["SIEBEL_URL"].rstrip("/")
+        self.base = url.rstrip("/")
 
     def _url(self, *parts):
         if any(p in ("", ".", "..") for p in parts):
@@ -29,6 +29,9 @@ class Siebel:
             return []
         r.raise_for_status()
         return r.json().get("items", [])
+
+    def test(self):
+        self._list(self._url("MAIN", "Business Service"), fields="Name", PageSize=1)
 
     def objects(self, ws, kind, search):
         safe = search.replace("'", "''")

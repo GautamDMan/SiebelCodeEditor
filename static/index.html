@@ -15,6 +15,7 @@
  footer{padding:6px 8px;border-top:1px solid var(--line)}
 </style>
 <header>
+ <a id="server" href="/login">Server</a>
  <input id="ws" placeholder="Workspace, e.g. dev_user_task" size="28" aria-label="Workspace">
  <select id="kind" aria-label="Object type"></select>
  <input id="search" placeholder="Name starts with" aria-label="Object name">
@@ -29,10 +30,11 @@
 <script>
 const $ = id => document.getElementById(id);
 const say = t => $("status").textContent = t;
-let editor, diff, current;
+let editor, diff, current, server;
 
 async function api(url, options) {
   const r = await fetch(url, options), body = await r.json().catch(() => ({}));
+  if (r.status === 401) location.href = "/login";
   if (!r.ok) { const m = typeof body.detail === "string" ? body.detail : r.statusText; say(m); throw new Error(m); }
   return body;
 }
@@ -71,7 +73,7 @@ async function open(box, ws, kind, name) {
       if (!discard()) return;
       closeDiff();
       editor.setValue(code);
-      current = {ws, kind, name, method, original: editor.getValue()};
+      current = {server, ws, kind, name, method, original: editor.getValue()};
       say(ws + ": " + name + " / " + method);
     }));
   say(Object.keys(scripts).length + " methods in " + name);
@@ -113,6 +115,8 @@ require(["vs/editor/editor.main"], async () => {
   editor = monaco.editor.create(host, {language: "javascript", automaticLayout: true,
     theme: matchMedia("(prefers-color-scheme: dark)").matches ? "vs-dark" : "vs"});
   const cfg = await api("/api/config");
+  server = cfg.server;
+  $("server").textContent = server + " (switch)";
   cfg.types.forEach(t => $("kind").add(new Option(t)));
   if (cfg.workspace.url) { $("tools").href = cfg.workspace.url; $("tools").hidden = false; }
 });
