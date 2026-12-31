@@ -12,8 +12,8 @@
 <h1>Siebel script editor</h1>
 <p id="status" role="status"></p>
 <form id="login">
- <label for="token">Git personal access token</label>
- <input id="token" type="password" required>
+ <input id="gerritUser" placeholder="Gerrit username" autocomplete="username" required>
+ <input id="gerritPass" type="password" placeholder="Gerrit HTTP password or token" autocomplete="current-password" required>
  <button>Sign in</button>
 </form>
 <div id="app" hidden>
@@ -55,8 +55,8 @@ const run = fn => async e => {
   try { await fn(); } catch (err) { say(err.message); }
 };
 $("login").onsubmit = run(async () => {
-  await api("/api/login", "POST", {token: $("token").value});
-  $("token").value = "";
+  await api("/api/login", "POST", {username: $("gerritUser").value, password: $("gerritPass").value});
+  $("gerritPass").value = "";
   await load();
 });
 $("connect").onsubmit = run(async () => {

@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+import ssl
 import time
 from pathlib import Path
 
@@ -48,8 +49,9 @@ def admin(s=Depends(session)):
         raise HTTPException(403, "Only an admin can change servers")
 
 
-class Token(BaseModel):
-    token: str
+class Login(BaseModel):
+    username: str
+    password: str
 
 
 class Server(BaseModel):
@@ -65,14 +67,24 @@ class Connect(BaseModel):
 
 
 @app.post("/api/login")
-def login(t: Token, response: Response):
-    api = os.getenv("GIT_API_URL", "https://api.github.com").rstrip("/")
-    r = httpx.get(api + "/user", headers={"Authorization": f"Bearer {t.token}"}, timeout=30)
+def login(c: Login, response: Response):
+    url = os.getenv("GERRIT_URL", "").rstrip("/")
+    if not url.startswith("https://"):
+        raise HTTPException(500, "Set GERRIT_URL to an https:// address in .env")
+    ca = os.getenv("GERRIT_CA_BUNDLE")
+    try:
+        r = httpx.get(url + "/a/accounts/self", auth=(c.username, c.password), timeout=30,
+                      verify=ssl.create_default_context(cafile=ca) if ca else True)
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"Cannot reach Gerrit: {e}")
+    if r.status_code in (401, 403):
+        raise HTTPException(401, "Gerrit rejected that username or password")
     if r.status_code != 200:
-        raise HTTPException(401, "Git rejected that token")
-    user = r.json().get("login") or r.json().get("username")
+        raise HTTPException(502, f"Gerrit returned {r.status_code}. Check GERRIT_URL.")
+    # Gerrit puts a )]}' guard line before its JSON
+    user = json.loads(r.text.removeprefix(")]}'")).get("username")
     if not user or user.lower() not in names("ALLOWED_GIT_USERS"):
-        raise HTTPException(403, "This Git user is not allowed")
+        raise HTTPException(403, "This Gerrit user is not allowed")
     sid = secrets.token_urlsafe(32)
     sessions[sid] = {"user": user, "expires": time.time() + 8 * 3600}
     response.set_cookie("sid", sid, httponly=True, samesite="strict")
