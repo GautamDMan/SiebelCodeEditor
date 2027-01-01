@@ -112,6 +112,39 @@ function showDiff(before, after) {
   diff.onDidDispose(() => holder.remove());
   $("review").textContent = "Back to editing";
 }
+// Compare the open object with one in another workspace (read-only).
+$("compare").onclick = async () => {
+  if (!loadedKey) return say("Open an object first");
+  const [ws, kind, name] = JSON.parse(loadedKey);
+  const otherWs = (prompt("Compare " + name + " (" + ws + ") with which workspace?", "MAIN") || "").trim();
+  if (!otherWs) return;
+  const otherName = (prompt("Object name in " + otherWs, name) || "").trim();
+  if (!otherName) return;
+  const key = loadedKey, mine = {...loaded};
+  if (current && current.key === key) mine[current.method] = editor.getValue();
+  say("Comparing…");
+  const theirs = await api("/api/scripts?" + new URLSearchParams({ws: otherWs, kind, name: otherName}));
+  if (key !== loadedKey) return;
+  if (!Object.keys(theirs).length) return say("No scripts found for " + otherName + " in " + otherWs);
+  const norm = s => (s || "").replace(/\r\n/g, "\n").trimEnd();
+  const rows = [...new Set([...Object.keys(mine), ...Object.keys(theirs)])].sort().map(method => {
+    const state = !(method in theirs) ? "only in " + ws : !(method in mine) ? "only in " + otherWs
+      : norm(mine[method]) === norm(theirs[method]) ? "same" : "different";
+    return {method, state};
+  });
+  const show = method => {
+    closeDiff();
+    showDiff(norm(theirs[method]), norm(mine[method]));
+    say("Left: " + otherWs + " / " + otherName + "   Right: " + ws + " / " + name + "   Method: " + method);
+  };
+  const title = document.createElement("p");
+  title.textContent = ws + " compared with " + otherWs;
+  $("issues").replaceChildren(title, ...rows.map(r =>
+    button(r.method + " · " + r.state, r.state === "same" ? "same" : "changed", () => show(r.method))));
+  const first = rows.find(r => r.state !== "same");
+  if (first) show(first.method);
+  else say("No differences found");
+};
 $("review").onclick = () => {
   if (diff) return closeDiff();
   if (!current) return say("Open a method first");
@@ -119,15 +152,17 @@ $("review").onclick = () => {
 };
 async function askAI(mode) {
   if (!current) return say("Open a method first");
+  const instruction = mode === "change" ? (prompt("What should change in this script?") || "").trim() : "";
+  if (mode === "change" && !instruction) return;
   closeDiff();
   const target = current, script = editor.getValue();
   const findings = (current.key === loadedKey ? report[current.method] || [] : [])
     .map(i => "line " + i.line + ": " + i.rule);
   say("Asking the local model…");
-  $("aireview").disabled = $("aifix").disabled = true;
+  $("aireview").disabled = $("aifix").disabled = $("aichange").disabled = true;
   try {
     const {text} = await api("/api/ai", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({mode, script, findings})});
+      body: JSON.stringify({mode, script, findings, instruction})});
     if (current !== target || editor.getValue() !== script) return say("The script changed, so the AI answer was discarded.");
     if (mode === "review") {
       const pre = document.createElement("pre");
@@ -142,11 +177,12 @@ async function askAI(mode) {
     $("apply").hidden = false;
     say("Compare the proposed fix, then Apply AI fix or Back to editing.");
   } finally {
-    $("aireview").disabled = $("aifix").disabled = false;
+    $("aireview").disabled = $("aifix").disabled = $("aichange").disabled = false;
   }
 }
 $("aireview").onclick = () => askAI("review");
 $("aifix").onclick = () => askAI("fix");
+$("aichange").onclick = () => askAI("change");
 $("apply").onclick = () => {
   const code = proposal;
   closeDiff();

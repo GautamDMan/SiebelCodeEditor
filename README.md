@@ -44,6 +44,16 @@ Add to `.env`, then restart the editor:
 
 Only a model server on this machine is accepted. Check every answer, because models can be wrong.
 
+## AI skills
+
+Markdown files in `skills/` are Siebel guidance sent to whichever local model is loaded. The first line lists keywords (`keywords: GetBusComp, ExecuteQuery`, or `*` for always); a file is included when a keyword appears in the script or your request. Add your team's standards as new files. No restart is needed. Keep them short, because small models have limited context.
+
+**AI change** asks what you want changed and shows the result for comparison before you apply it.
+
+## Compare workspaces
+
+Open an object, click **Compare**, then enter the other workspace and object name. Each method is marked same, different or only on one side. Click one to see the differences. Comparing changes nothing in Siebel.
+
 ## Requirements
 
 - Python 3.10 or later

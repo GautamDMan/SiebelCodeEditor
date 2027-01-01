@@ -65,7 +65,10 @@ class FakeSiebel:
                 if k == kind and n.lower().startswith(search.lower())]
 
     def scripts(self, ws, kind, name):
-        return dict(SCRIPTS.get((kind, name), {}))
+        found = dict(SCRIPTS.get((kind, name), {}))
+        if ws.upper() == "MAIN":  # an "older" copy, so Compare has something to show
+            found = {m: method(m) for m in found}
+        return found
 
     def save(self, ws, kind, name, method_name, script):
         SCRIPTS[kind, name][method_name] = script
